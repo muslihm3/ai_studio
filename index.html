@@ -1,0 +1,491 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Onty AI Studio</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,400;0,9..144,600;0,9..144,700;0,9..144,900;1,9..144,500&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --ink:#0F1B2B; --ink2:#16243A; --paper:#F6EFE3; --paper2:#EFE5D2;
+    --paperLine:#E0D3B8; --gold:#C9A24B; --goldLight:#E4C878; --rust:#B4472B;
+    --cream:#F3EEE2; --muted:#8B93A6; --inkMuted:#6B6357;
+  }
+  *{box-sizing:border-box;}
+  body{margin:0;background:var(--paper2);color:var(--ink);font-family:'Inter',sans-serif;-webkit-font-smoothing:antialiased;}
+  h1,h2,h3,h4{font-family:'Fraunces',Georgia,serif;letter-spacing:-0.01em;margin:0;}
+  .mono{font-family:'JetBrains Mono',ui-monospace,monospace;}
+  button{font-family:inherit;cursor:pointer;}
+  input,select,textarea{font-family:inherit;}
+  a{color:inherit;}
+
+  #app{display:flex;min-height:100vh;width:100%;}
+  .sidebar{position:fixed;top:0;left:0;bottom:0;width:256px;background:var(--ink);color:var(--cream);z-index:30;transition:transform .25s ease;display:flex;flex-direction:column;}
+  .sidebar.closed{transform:translateX(-100%);}
+  @media(min-width:1024px){ .sidebar{position:static;transform:none !important;} .menu-btn,.mobile-header{display:none !important;} }
+  .sb-head{padding:20px;display:flex;align-items:center;justify-content:space-between;}
+  .sb-brand{display:flex;align-items:center;gap:8px;font-size:14px;font-weight:600;}
+  .sb-nav{padding:0 12px;margin-top:16px;display:flex;flex-direction:column;gap:4px;flex:1;}
+  .sb-nav button{display:flex;align-items:center;gap:12px;width:100%;padding:10px 12px;border-radius:8px;border:none;background:transparent;color:#AEB6C6;font-size:14px;text-align:left;}
+  .sb-nav button.active{background:rgba(201,162,75,0.14);color:var(--goldLight);}
+  .sb-foot{padding:20px;display:flex;align-items:center;justify-content:space-between;font-size:12px;color:var(--muted);border-top:1px solid rgba(201,162,75,0.15);}
+  .sb-foot button{background:none;border:none;color:var(--goldLight);padding:0;}
+  .overlay{position:fixed;inset:0;background:rgba(0,0,0,.4);z-index:20;}
+  .mobile-header{display:none;}
+  @media(max-width:1023px){ .mobile-header{display:flex;align-items:center;justify-content:space-between;padding:16px;background:var(--ink);color:var(--cream);} .main-content{padding-top:0;} }
+  .menu-btn{background:none;border:none;color:var(--cream);}
+  .main{flex:1;min-width:0;}
+  .main-content{padding:24px;max-width:900px;margin:0 auto;}
+  @media(min-width:1024px){ .main-content{padding:48px 40px;} }
+
+  .card{background:var(--paper);border:1px solid var(--paperLine);border-radius:12px;padding:20px;}
+  .card-dark{background:var(--ink);color:var(--cream);border:none;}
+  .btn-gold{display:inline-flex;align-items:center;gap:8px;background:var(--gold);color:var(--ink);border:none;padding:12px 20px;border-radius:8px;font-weight:600;font-size:14px;}
+  .btn-gold:disabled{opacity:.6;}
+  .btn-ink{display:inline-flex;align-items:center;gap:8px;background:var(--ink);color:var(--cream);border:none;padding:10px 18px;border-radius:8px;font-weight:600;font-size:14px;}
+  .btn-outline{display:inline-flex;align-items:center;gap:6px;background:none;border:1px solid var(--paperLine);color:var(--inkMuted);padding:10px 16px;border-radius:8px;font-size:13px;}
+  .eyebrow{font-family:'JetBrains Mono',monospace;font-size:11px;letter-spacing:.14em;text-transform:uppercase;color:var(--gold);}
+  .grid{display:grid;gap:16px;}
+  .grid-2{grid-template-columns:1fr 1fr;}
+  .grid-3{grid-template-columns:1fr 1fr 1fr;}
+  .grid-4{grid-template-columns:repeat(4,1fr);}
+  @media(max-width:900px){ .grid-2,.grid-3,.grid-4{grid-template-columns:1fr 1fr;} }
+  @media(max-width:640px){ .grid-2,.grid-3,.grid-4{grid-template-columns:1fr;} }
+
+  .field{width:100%;border:1.5px solid var(--paperLine);background:var(--paper);color:var(--ink);border-radius:8px;padding:12px 14px;font-size:14px;outline:none;}
+  .field:focus{border-color:var(--gold);}
+  textarea.field{resize:vertical;}
+
+  .progress-track{width:100%;height:6px;border-radius:999px;background:var(--paper2);margin-bottom:28px;}
+  .progress-fill{height:6px;border-radius:999px;background:var(--gold);transition:width .2s ease;}
+  .choice-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:28px;}
+  @media(max-width:600px){ .choice-grid{grid-template-columns:1fr;} }
+  .choice-btn{text-align:left;padding:12px 14px;border-radius:8px;font-size:14px;border:1.5px solid var(--paperLine);background:var(--paper);color:var(--ink);}
+  .choice-btn.selected{border-color:var(--gold);background:rgba(201,162,75,0.12);}
+
+  .error-box{font-size:12px;padding:12px 16px;border-radius:8px;margin-bottom:20px;background:#F6E3DC;border:1px solid rgba(180,71,43,0.35);color:var(--rust);}
+  .error-box pre{margin:8px 0 0 22px;padding:8px;border-radius:6px;background:rgba(180,71,43,0.08);color:var(--inkMuted);white-space:pre-wrap;font-size:10.5px;}
+  .info-box{display:flex;align-items:center;justify-content:space-between;gap:12px;font-size:12px;padding:12px 16px;border-radius:8px;margin-bottom:20px;background:rgba(201,162,75,0.12);border:1px solid rgba(201,162,75,0.35);color:var(--inkMuted);}
+
+  .modal-backdrop{position:fixed;inset:0;background:rgba(15,27,43,0.55);z-index:40;display:flex;align-items:center;justify-content:center;padding:16px;}
+  .modal{width:100%;max-width:440px;background:var(--paper);border-radius:12px;padding:24px;}
+  .test-result{font-size:12px;padding:10px 12px;border-radius:8px;margin-bottom:16px;}
+  .test-result.ok{background:rgba(148,180,120,0.15);border:1px solid rgba(90,140,60,0.35);color:#3d5c2a;}
+  .test-result.fail{background:#F6E3DC;border:1px solid rgba(180,71,43,0.35);color:var(--rust);}
+  .test-result pre{white-space:pre-wrap;font-family:'JetBrains Mono',monospace;font-size:10.5px;margin:4px 0 0;}
+
+  .spin{display:inline-block;animation:spin 1s linear infinite;}
+  @keyframes spin{to{transform:rotate(360deg);}}
+
+  .tool-tile{text-align:left;border-radius:12px;padding:16px;background:var(--paper);border:1px solid var(--paperLine);}
+  .idea-card p.tag{display:inline-block;font-size:11px;padding:3px 8px;border-radius:999px;background:var(--paper2);color:var(--inkMuted);font-family:'JetBrains Mono',monospace;}
+  .link-btn{background:none;border:none;color:var(--gold);font-size:12px;font-weight:600;padding:0;}
+
+  .funnel-track{position:relative;padding-left:32px;}
+  .funnel-track::before{content:"";position:absolute;left:9px;top:8px;bottom:8px;width:1px;background:var(--paperLine);}
+  .funnel-step{position:relative;margin-bottom:16px;}
+  .funnel-step .num{position:absolute;left:-32px;top:0;width:20px;height:20px;border-radius:50%;border:1.5px solid var(--gold);color:var(--gold);background:var(--paper);display:flex;align-items:center;justify-content:center;font-size:10px;font-family:'JetBrains Mono',monospace;}
+</style>
+</head>
+<body>
+<div id="app"></div>
+
+<script>
+/* ================= CONFIG / DATA ================= */
+const BRAND_CONTEXT = "Konteks brand: Onty Cake & Bakery, home bakery bersertifikat HALAL MUI berbasis di Pekalongan, Jawa Tengah, dengan dua outlet fisik. Beroperasi lewat dua identitas: \"Onty Cake\" (retail produk kue) dan \"Onty Farah Baking Class\" (edukasi/kelas baking). Aktif di Instagram, TikTok, dan YouTube. Kompetitor utama: Delizia Bakery & Cake. Selalu tulis output dalam Bahasa Indonesia dengan gaya yang hangat dan approachable, khas UMKM bakery Indonesia.";
+
+const STEPS = [
+  { stage: "Identitas", q: "Brand mana yang mau difokuskan sekarang?", choices: ["Onty Cake (retail)", "Onty Farah Baking Class (edukasi)", "Keduanya"] },
+  { stage: "Identitas", q: "Satu kata yang ingin pelanggan asosiasikan dengan Onty?" },
+  { stage: "Kepribadian", q: "Gaya komunikasi brand paling deket ke mana?", choices: ["Santai & akrab", "Tegas & to the point", "Humoris", "Formal & terpercaya"] },
+  { stage: "Kepribadian", q: "Apa yang bikin Onty beda dari Delizia atau kompetitor lain?" },
+  { stage: "Passion", q: "Produk atau topik apa yang paling ingin ditonjolkan sekarang? (mis. Taste of Taro)" },
+  { stage: "Passion", q: "Hal apa yang ingin diubah dari cara kompetitor biasa promosi?" },
+  { stage: "Pengalaman", q: "Pencapaian yang paling dibanggakan dari Onty sejauh ini?" },
+  { stage: "Pengalaman", q: "Tantangan/kegagalan yang jadi pelajaran besar? (mis. penurunan performa salah satu akun)" },
+  { stage: "Audience", q: "Siapa target audience utama saat ini?" },
+  { stage: "Audience", q: "Hambatan terbesar mereka sebelum kenal Onty?" },
+  { stage: "Goals", q: "12 bulan ke depan, Onty ingin dikenal sebagai apa di Pekalongan/Jawa Tengah?" },
+  { stage: "Goals", q: "Fokus konversi utama saat ini?", choices: ["Order produk (Onty Cake)", "Registrasi Baking Class", "Keduanya"] },
+];
+
+const NAV = [
+  { id: "dashboard", label: "Dashboard", icon: "&#9635;" },
+  { id: "assessment", label: "Assessment & Blueprint", icon: "&#128203;" },
+  { id: "ideation", label: "Ideation Room", icon: "&#128161;" },
+  { id: "script", label: "Script Builder", icon: "&#128221;" },
+  { id: "funnel", label: "Funnel Quick Start", icon: "&#128260;" },
+  { id: "calendar", label: "Content Plan", icon: "&#128197;" },
+];
+
+const FORMAT_POOL = ["Reels/TikTok", "Carousel", "YouTube Short", "Video panjang", "Story Q&A"];
+const TONE_POOL = ["Santai & akrab", "Tegas & to the point", "Humoris", "Formal & terpercaya"];
+const DAYS = ["Senin", "Selasa", "Rabu", "Kamis", "Jumat", "Sabtu", "Minggu"];
+
+/* ================= STATE ================= */
+const state = {
+  page: "dashboard",
+  navOpen: false,
+  profile: { answers: [] },
+  assessmentStep: 0,
+  blueprint: null,
+  ideas: [],
+  activeIdea: null,
+  script: null,
+  funnel: null,
+  plan: null,
+  webhookUrl: localStorage.getItem("onty_n8n_webhook_url") || "",
+  settingsOpen: false,
+  settingsDraft: "",
+  testing: false,
+  testResult: null,
+  loading: {},
+  errors: {},
+  ideationTopic: "",
+  scriptPlatform: FORMAT_POOL[0],
+  scriptTone: TONE_POOL[0],
+  funnelOffer: "",
+  funnelPrice: "",
+};
+
+function setState(patch) { Object.assign(state, patch); render(); }
+function goTo(id) { state.page = id; state.navOpen = false; render(); window.scrollTo(0,0); }
+
+/* ================= GEMINI CALL ================= */
+async function callGemini(webhookUrl, prompt) {
+  if (!webhookUrl) throw new Error("NO_WEBHOOK");
+  let res;
+  try {
+    res = await fetch(webhookUrl, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ prompt }),
+    });
+  } catch (networkErr) {
+    throw new Error("NETWORK_ERROR::" + (networkErr.message || "Gagal menghubungi webhook"));
+  }
+  const raw = await res.text();
+  if (!res.ok) throw new Error("HTTP_" + res.status + "::" + raw.slice(0, 240));
+  let data;
+  try { data = JSON.parse(raw); } catch { throw new Error("BAD_JSON_RESPONSE::" + raw.slice(0, 240)); }
+  const text = data.text ?? data.output ?? data.result ?? "";
+  if (!text) throw new Error("EMPTY_RESPONSE");
+  return text;
+}
+
+function parseJsonLoose(text) {
+  let cleaned = text.replace(/```json/gi, "").replace(/```/g, "").trim();
+  cleaned = cleaned.replace(/[\u201C\u201D]/g, '"').replace(/[\u2018\u2019]/g, "'");
+  const start = cleaned.indexOf("{"), end = cleaned.lastIndexOf("}");
+  const arrStart = cleaned.indexOf("["), arrEnd = cleaned.lastIndexOf("]");
+  let slice = cleaned;
+  if (start !== -1 && (arrStart === -1 || start < arrStart)) slice = cleaned.slice(start, end + 1);
+  else if (arrStart !== -1) slice = cleaned.slice(arrStart, arrEnd + 1);
+  slice = slice.replace(/,\s*([}\]])/g, "$1");
+  return JSON.parse(slice);
+}
+
+const STRICT_JSON_RULE = "\n\nATURAN PENTING: Jawab HANYA dengan JSON valid, tanpa blok kode markdown, tanpa kalimat pembuka atau penutup apapun. Mulai jawaban langsung dari karakter { atau [ dan akhiri tepat di } atau ] yang sesuai.";
+
+async function generateFromGemini(webhookUrl, prompt) {
+  const text = await callGemini(webhookUrl, prompt + STRICT_JSON_RULE);
+  try { return parseJsonLoose(text); }
+  catch (e) { throw new Error("PARSE_ERROR::" + text.replace(/\s+/g, " ").trim().slice(0, 240)); }
+}
+
+function pick(pool, seed) { return pool[((seed % pool.length) + pool.length) % pool.length]; }
+function esc(s) { return String(s ?? "").replace(/[&<>"']/g, c => ({ "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;" }[c])); }
+
+/* ================= ERROR NOTE ================= */
+function errorNoteHTML(key) {
+  const error = state.errors[key];
+  if (!error) return "";
+  let msg, preview = null;
+  if (error === "NO_WEBHOOK") msg = 'Webhook n8n belum diatur. <button class="link-btn" data-action="open-settings">Buka Settings</button>';
+  else if (error === "EMPTY_RESPONSE") msg = "Webhook merespons OK tapi field teksnya kosong. Cek node 'Respond to Webhook' di n8n.";
+  else if (error.startsWith("NETWORK_ERROR::")) { msg = "Gagal menghubungi webhook — cek URL, pastikan workflow Active, dan CORS di n8n."; preview = error.slice(15); }
+  else if (error.startsWith("HTTP_")) { const parts = error.split("::"); msg = "Webhook merespons error (" + parts[0].replace("HTTP_","") + "). Cek tab Executions di n8n."; preview = parts.slice(1).join("::"); }
+  else if (error.startsWith("BAD_JSON_RESPONSE::")) { msg = "Webhook membalas tapi bukan JSON (kemungkinan halaman error dari n8n)."; preview = error.slice(20); }
+  else if (error.startsWith("PARSE_ERROR::")) { msg = "Gemini membalas, tapi bukan JSON valid. Cuplikan asli:"; preview = error.slice(13); }
+  else { msg = "Terjadi kesalahan."; preview = error; }
+  return '<div class="error-box">&#9888; ' + msg + (preview ? '<pre>' + esc(preview) + (preview.length>=240?"…":"") + '</pre>' : '') + '</div>';
+}
+
+/* ================= PAGE RENDERERS ================= */
+function renderDashboard() {
+  const name = state.profile.answers[0];
+  return '<h1 style="font-size:32px;font-weight:700;margin-bottom:6px;">Onty AI Studio &#128075;</h1>'
+    + '<p style="font-size:14px;color:var(--inkMuted);margin-bottom:32px;">Content engine untuk Onty Cake & Onty Farah Baking Class, tersambung ke Gemini lewat n8n.</p>'
+    + (state.blueprint
+      ? '<div class="card card-dark" style="margin-bottom:32px;"><p class="eyebrow" style="color:var(--goldLight);margin-bottom:8px;">Master Blueprint</p><h3 style="font-size:20px;font-weight:600;margin-bottom:8px;">' + esc(state.blueprint.usp) + '</h3><p style="font-size:14px;color:#C7CEDB;">' + esc(state.blueprint.positioning) + '</p></div>'
+      : '<div class="card" style="border-style:dashed;margin-bottom:32px;display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:16px;"><div><p class="eyebrow" style="margin-bottom:4px;">Belum ada blueprint</p><h3 style="font-size:17px;font-weight:600;">Isi Assessment 12 langkah dulu</h3></div><button class="btn-ink" data-action="goto" data-page="assessment">Mulai Assessment &rarr;</button></div>')
+    + '<div class="grid grid-4">'
+    + NAV.slice(2).map(n => '<button class="tool-tile" data-action="goto" data-page="' + n.id + '"><div style="font-size:18px;">' + n.icon + '</div><p style="font-size:14px;font-weight:600;margin-top:12px;">' + n.label + '</p><p style="font-size:12px;color:var(--inkMuted);margin-top:4px;">Buka tool &rarr;</p></button>').join("")
+    + '</div>';
+}
+
+function renderAssessment() {
+  const total = STEPS.length;
+  const done = state.assessmentStep >= total;
+
+  if (state.blueprint && done) {
+    const bp = state.blueprint;
+    return '<div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:12px;margin-bottom:24px;">'
+      + '<h1 style="font-size:26px;font-weight:700;">Master Blueprint</h1>'
+      + '<button class="btn-outline" data-action="reset-assessment">&#8635; Isi ulang assessment</button></div>'
+      + '<div class="grid grid-2">'
+      + '<div class="card card-dark"><p class="eyebrow" style="color:var(--goldLight);margin-bottom:8px;">USP</p><p style="font-size:16px;font-weight:500;font-family:Fraunces,serif;">' + esc(bp.usp) + '</p></div>'
+      + '<div class="card"><p class="eyebrow" style="margin-bottom:8px;">Positioning Statement</p><p style="font-size:14px;line-height:1.6;">' + esc(bp.positioning) + '</p></div>'
+      + '<div class="card"><p class="eyebrow" style="margin-bottom:10px;">Content Pillars</p><ul style="margin:0;padding:0;list-style:none;">' + (bp.pillars||[]).map((p,i) => '<li style="display:flex;gap:8px;font-size:14px;padding:4px 0;"><span class="mono" style="color:var(--gold);font-size:11px;">0' + (i+1) + '</span>' + esc(p) + '</li>').join("") + '</ul></div>'
+      + '<div class="card"><p class="eyebrow" style="margin-bottom:10px;">Target Audience</p><p style="font-size:14px;"><strong>Siapa:</strong> ' + esc(bp.audiencePersona?.who) + '</p><p style="font-size:14px;margin-top:4px;"><strong>Masalah:</strong> ' + esc(bp.audiencePersona?.problem) + '</p></div>'
+      + '<div class="card" style="grid-column:1/-1;"><p class="eyebrow" style="margin-bottom:10px;">Roadmap Monetisasi (' + esc(bp.monetization) + ')</p>' + (bp.roadmap||[]).map(r => '<div style="display:flex;gap:10px;align-items:flex-start;font-size:14px;padding:4px 0;"><div style="width:6px;height:6px;border-radius:999px;background:var(--gold);margin-top:6px;flex-shrink:0;"></div>' + esc(r) + '</div>').join("") + '</div>'
+      + '</div>'
+      + '<button class="btn-gold" style="margin-top:24px;" data-action="goto" data-page="ideation">Lanjut ke Ideation Room &rarr;</button>';
+  }
+
+  if (done) {
+    return '<div style="max-width:520px;"><h1 style="font-size:26px;font-weight:700;margin-bottom:8px;">Semua terjawab &#127881;</h1>'
+      + '<p style="font-size:14px;color:var(--inkMuted);margin-bottom:24px;">Gemini akan menyintesis 12 jawaban jadi Master Blueprint lengkap.</p>'
+      + errorNoteHTML("blueprint")
+      + '<button class="btn-gold" data-action="generate-blueprint" ' + (state.loading.blueprint ? "disabled" : "") + '>' + (state.loading.blueprint ? '<span class="spin">&#10022;</span> Memanggil Gemini...' : '&#10022; Generate Master Blueprint') + '</button></div>';
+  }
+
+  const step = state.assessmentStep;
+  const current = STEPS[step];
+  const answer = state.profile.answers[step];
+  return '<div style="max-width:560px;">'
+    + '<div style="display:flex;justify-content:space-between;margin-bottom:8px;"><span class="eyebrow">' + current.stage + '</span><span class="mono" style="font-size:12px;color:var(--inkMuted);">' + (step+1) + ' / ' + total + '</span></div>'
+    + '<div class="progress-track"><div class="progress-fill" style="width:' + (((step+1)/total)*100) + '%"></div></div>'
+    + '<h2 style="font-size:21px;font-weight:600;margin-bottom:20px;">' + esc(current.q) + '</h2>'
+    + (current.choices
+        ? '<div class="choice-grid">' + current.choices.map(c => '<button class="choice-btn ' + (answer===c?"selected":"") + '" data-action="set-answer" data-value="' + esc(c) + '">' + esc(c) + '</button>').join("") + '</div>'
+        : '<textarea class="field" rows="3" placeholder="Tulis jawaban di sini..." style="margin-bottom:28px;" data-action="input-answer">' + esc(answer||"") + '</textarea>')
+    + '<div style="display:flex;gap:12px;">'
+    + '<button class="btn-outline" data-action="assessment-back" ' + (step===0?"disabled":"") + ' style="' + (step===0?"opacity:.4;":"") + '">&larr; Kembali</button>'
+    + '<button class="btn-ink" data-action="assessment-next">Lanjut &rarr;</button>'
+    + '</div></div>';
+}
+
+function renderIdeation() {
+  return '<h1 style="font-size:26px;font-weight:700;margin-bottom:4px;">Ideation Room</h1>'
+    + '<p style="font-size:14px;color:var(--inkMuted);margin-bottom:20px;">Generate ide konten sesuai pillar & audience dari blueprint kamu.</p>'
+    + errorNoteHTML("ideation")
+    + '<div style="display:flex;flex-wrap:wrap;gap:12px;margin-bottom:28px;">'
+    + '<input class="field" style="flex:1;min-width:220px;" placeholder="Fokus topik (opsional), mis. \'Taste of Taro\'" data-action="input-topic" value="' + esc(state.ideationTopic) + '">'
+    + '<button class="btn-gold" data-action="generate-ideas" ' + (state.loading.ideation?"disabled":"") + '>' + (state.loading.ideation ? '<span class="spin">&#10022;</span> Memanggil Gemini...' : '&#10022; Generate 6 Ide') + '</button>'
+    + '</div>'
+    + (state.ideas.length===0
+        ? '<p style="font-size:14px;color:var(--inkMuted);">Belum ada ide. Klik generate untuk mulai.</p>'
+        : '<div class="grid grid-3">' + state.ideas.map(idea =>
+            '<div class="card idea-card"><p class="tag">' + esc(idea.format) + '</p><p style="font-size:14px;font-weight:600;margin-top:10px;">' + esc(idea.title) + '</p><p style="font-size:12px;color:var(--inkMuted);margin-top:8px;">Pillar: ' + esc(idea.pillar) + '</p><button class="link-btn" style="margin-top:12px;" data-action="use-idea" data-id="' + idea.id + '">Buat script &rarr;</button></div>'
+          ).join("") + '</div>');
+}
+
+function renderScript() {
+  const idea = state.activeIdea || state.ideas[0];
+  let html = '<h1 style="font-size:26px;font-weight:700;margin-bottom:4px;">Script Builder</h1>'
+    + '<p style="font-size:14px;color:var(--inkMuted);margin-bottom:20px;">Ubah ide jadi script siap shooting.</p>'
+    + errorNoteHTML("script");
+  if (!idea) {
+    html += '<p style="font-size:14px;color:var(--inkMuted);">Belum ada ide dipilih. Buka Ideation Room dulu.</p>';
+    return html;
+  }
+  html += '<div class="card" style="margin-bottom:20px;"><p class="eyebrow" style="margin-bottom:4px;">Ide terpilih</p><p style="font-size:14px;font-weight:600;">' + esc(idea.title) + '</p></div>'
+    + '<div style="display:flex;flex-wrap:wrap;gap:12px;margin-bottom:20px;">'
+    + '<select class="field" style="width:auto;" data-action="set-platform">' + FORMAT_POOL.map(f => '<option ' + (f===state.scriptPlatform?"selected":"") + '>' + f + '</option>').join("") + '</select>'
+    + '<select class="field" style="width:auto;" data-action="set-tone">' + TONE_POOL.map(t => '<option ' + (t===state.scriptTone?"selected":"") + '>' + t + '</option>').join("") + '</select>'
+    + '<button class="btn-gold" data-action="generate-script" ' + (state.loading.script?"disabled":"") + '>' + (state.loading.script ? '<span class="spin">&#10022;</span> Memanggil Gemini...' : '&#10022; Generate Script') + '</button>'
+    + '</div>';
+  if (state.script) {
+    const s = state.script;
+    html += '<div class="card card-dark"><p class="eyebrow" style="color:var(--goldLight);margin-bottom:16px;">' + esc(state.scriptPlatform) + ' &middot; ' + esc(state.scriptTone) + '</p>'
+      + '<div style="margin-bottom:14px;"><p style="font-size:11px;color:var(--muted);margin-bottom:4px;">HOOK (0-3 detik)</p><p style="font-family:Fraunces,serif;font-size:15px;">' + esc(s.hook) + '</p></div>'
+      + '<div style="margin-bottom:14px;"><p style="font-size:11px;color:var(--muted);margin-bottom:4px;">BODY</p><p style="font-size:14px;line-height:1.6;color:#C7CEDB;">' + esc(s.body) + '</p></div>'
+      + '<div><p style="font-size:11px;color:var(--muted);margin-bottom:4px;">CTA</p><p style="font-size:14px;color:var(--goldLight);">' + esc(s.cta) + '</p></div>'
+      + '</div>';
+  }
+  return html;
+}
+
+function renderFunnel() {
+  let html = '<h1 style="font-size:26px;font-weight:700;margin-bottom:4px;">Funnel Quick Start</h1>'
+    + '<p style="font-size:14px;color:var(--inkMuted);margin-bottom:20px;">Bikin alur sederhana dari followers jadi pembeli.</p>'
+    + errorNoteHTML("funnel")
+    + '<div style="display:flex;flex-wrap:wrap;gap:12px;margin-bottom:28px;">'
+    + '<input class="field" style="flex:1;min-width:200px;" placeholder="Nama produk/jasa" data-action="input-offer" value="' + esc(state.funnelOffer) + '">'
+    + '<input class="field" style="width:180px;" placeholder="Harga (mis. 149.000)" data-action="input-price" value="' + esc(state.funnelPrice) + '">'
+    + '<button class="btn-gold" data-action="generate-funnel" ' + (state.loading.funnel?"disabled":"") + '>' + (state.loading.funnel ? '<span class="spin">&#10022;</span> Memanggil Gemini...' : '&#10022; Generate Funnel') + '</button>'
+    + '</div>';
+  if (state.funnel) {
+    html += '<div class="funnel-track">' + state.funnel.map((f,i) => '<div class="funnel-step"><div class="num">' + (i+1) + '</div><div class="card"><p style="font-size:14px;font-weight:600;">' + esc(f.step) + '</p><p style="font-size:12px;color:var(--inkMuted);margin-top:4px;">' + esc(f.desc) + '</p></div></div>').join("") + '</div>';
+  }
+  return html;
+}
+
+function renderCalendar() {
+  let html = '<h1 style="font-size:26px;font-weight:700;margin-bottom:4px;">Content Plan</h1>'
+    + '<p style="font-size:14px;color:var(--inkMuted);margin-bottom:20px;">Kalender mingguan otomatis dari ide-ide kamu.</p>'
+    + errorNoteHTML("calendar")
+    + '<button class="btn-gold" data-action="generate-calendar" ' + (state.loading.calendar?"disabled":"") + '>' + (state.loading.calendar ? '<span class="spin">&#10022;</span> Memanggil Gemini...' : '&#10022; Generate Kalender Minggu Ini') + '</button>';
+  if (state.plan) {
+    html += '<div class="grid grid-3" style="margin-top:28px;">' + state.plan.map(p =>
+      '<div class="card"><div style="display:flex;justify-content:space-between;margin-bottom:8px;"><span style="font-size:14px;font-weight:600;">' + esc(p.day) + '</span><span class="mono" style="font-size:11px;color:var(--gold);">' + esc(p.time) + '</span></div><p class="tag" style="display:inline-block;margin-bottom:8px;">' + esc(p.idea?.format) + '</p><p style="font-size:14px;">' + esc(p.idea?.title) + '</p><p style="font-size:12px;color:var(--inkMuted);margin-top:8px;">CTA: ' + esc(p.cta) + '</p></div>'
+    ).join("") + '</div>';
+  }
+  return html;
+}
+
+const PAGE_RENDERERS = { dashboard: renderDashboard, assessment: renderAssessment, ideation: renderIdeation, script: renderScript, funnel: renderFunnel, calendar: renderCalendar };
+
+/* ================= SHELL ================= */
+function render() {
+  const app = document.getElementById("app");
+  app.innerHTML =
+    '<aside class="sidebar ' + (state.navOpen ? "" : "closed") + '">'
+    + '<div class="sb-head"><div class="sb-brand">&#10022; Onty AI Studio</div><button class="menu-btn" data-action="close-nav">&times;</button></div>'
+    + '<nav class="sb-nav">' + NAV.map(n => '<button class="' + (state.page===n.id?"active":"") + '" data-action="goto" data-page="' + n.id + '"><span>' + n.icon + '</span>' + n.label + '</button>').join("") + '</nav>'
+    + '<div class="sb-foot"><span>&#128100; Onty Cake & Bakery</span><button data-action="open-settings" title="Atur webhook Gemini" style="color:' + (state.webhookUrl ? "var(--goldLight)" : "var(--rust)") + ';">&#9881;</button></div>'
+    + '</aside>'
+    + (state.navOpen ? '<div class="overlay" data-action="close-nav"></div>' : '')
+    + '<div class="main">'
+    + '<div class="mobile-header"><span style="font-family:Fraunces,serif;font-weight:600;">Onty AI Studio</span><button class="menu-btn" data-action="open-nav">&#9776;</button></div>'
+    + '<div class="main-content">'
+    + (!state.webhookUrl ? '<div class="info-box"><span>Belum tersambung ke Gemini. Isi URL webhook n8n kamu dulu.</span><button class="btn-gold" style="padding:8px 14px;" data-action="open-settings">Atur sekarang</button></div>' : "")
+    + PAGE_RENDERERS[state.page]()
+    + '</div></div>'
+    + (state.settingsOpen ? renderSettingsModal() : "");
+  attachDynamicListeners();
+}
+
+function renderSettingsModal() {
+  return '<div class="modal-backdrop" data-action="close-settings-backdrop">'
+    + '<div class="modal" onclick="event.stopPropagation()">'
+    + '<h3 style="font-size:18px;font-weight:600;margin-bottom:6px;">Sambungkan ke Gemini</h3>'
+    + '<p style="font-size:12px;color:var(--inkMuted);margin-bottom:16px;">Tempel URL webhook n8n kamu (Production URL, bukan Test URL). API key Gemini disimpan aman di n8n.</p>'
+    + '<input class="field" id="settingsUrlInput" placeholder="https://n8n.ontycake.com/webhook/tools-kreator-gemini" value="' + esc(state.settingsDraft) + '" style="margin-bottom:12px;">'
+    + '<button class="btn-outline" style="width:100%;justify-content:center;border-color:var(--gold);color:var(--gold);margin-bottom:12px;" data-action="test-connection" ' + (state.testing?"disabled":"") + '>' + (state.testing ? '<span class="spin">&#10022;</span> Menguji koneksi...' : '&#10022; Tes Koneksi') + '</button>'
+    + (state.testResult ? '<div class="test-result ' + (state.testResult.ok?"ok":"fail") + '"><strong>' + (state.testResult.ok?"&#10003; Berhasil":"&#10007; Gagal") + '</strong><pre>' + esc(state.testResult.detail) + '</pre></div>' : "")
+    + '<div style="display:flex;justify-content:flex-end;gap:8px;">'
+    + '<button class="btn-outline" style="border:none;" data-action="close-settings">Batal</button>'
+    + '<button class="btn-gold" data-action="save-settings">Simpan</button>'
+    + '</div></div></div>';
+}
+
+function attachDynamicListeners() {
+  const urlInput = document.getElementById("settingsUrlInput");
+  if (urlInput) urlInput.oninput = (e) => { state.settingsDraft = e.target.value; };
+  const topicInput = document.querySelector('[data-action="input-topic"]');
+  if (topicInput) topicInput.oninput = (e) => { state.ideationTopic = e.target.value; };
+  const offerInput = document.querySelector('[data-action="input-offer"]');
+  if (offerInput) offerInput.oninput = (e) => { state.funnelOffer = e.target.value; };
+  const priceInput = document.querySelector('[data-action="input-price"]');
+  if (priceInput) priceInput.oninput = (e) => { state.funnelPrice = e.target.value; };
+  const answerBox = document.querySelector('[data-action="input-answer"]');
+  if (answerBox) answerBox.oninput = (e) => { state.profile.answers[state.assessmentStep] = e.target.value; };
+  const platformSel = document.querySelector('[data-action="set-platform"]');
+  if (platformSel) platformSel.onchange = (e) => { state.scriptPlatform = e.target.value; };
+  const toneSel = document.querySelector('[data-action="set-tone"]');
+  if (toneSel) toneSel.onchange = (e) => { state.scriptTone = e.target.value; };
+}
+
+/* ================= ACTIONS ================= */
+document.getElementById("app").addEventListener("click", async (e) => {
+  const el = e.target.closest("[data-action]");
+  if (!el) return;
+  const action = el.dataset.action;
+
+  if (action === "goto") return goTo(el.dataset.page);
+  if (action === "open-nav") return setState({ navOpen: true });
+  if (action === "close-nav") return setState({ navOpen: false });
+  if (action === "open-settings") return setState({ settingsOpen: true, settingsDraft: state.webhookUrl, testResult: null });
+  if (action === "close-settings" || action === "close-settings-backdrop") return setState({ settingsOpen: false });
+  if (action === "save-settings") {
+    state.webhookUrl = state.settingsDraft;
+    localStorage.setItem("onty_n8n_webhook_url", state.webhookUrl);
+    return setState({ settingsOpen: false });
+  }
+  if (action === "test-connection") {
+    setState({ testing: true, testResult: null });
+    try {
+      const text = await callGemini(state.settingsDraft, 'Balas HANYA dengan JSON persis seperti ini, tanpa tambahan apapun: {"ok": true, "pesan": "Koneksi ke Gemini berhasil"}');
+      setState({ testing: false, testResult: { ok: true, detail: text.slice(0, 300) } });
+    } catch (err) {
+      setState({ testing: false, testResult: { ok: false, detail: err.message } });
+    }
+    return;
+  }
+
+  if (action === "set-answer") {
+    state.profile.answers[state.assessmentStep] = el.dataset.value;
+    return render();
+  }
+  if (action === "assessment-back") return setState({ assessmentStep: Math.max(0, state.assessmentStep - 1) });
+  if (action === "assessment-next") return setState({ assessmentStep: state.assessmentStep + 1 });
+  if (action === "reset-assessment") return setState({ assessmentStep: 0, blueprint: null });
+
+  if (action === "generate-blueprint") {
+    state.loading.blueprint = true; state.errors.blueprint = null; render();
+    const qa = STEPS.map((s, i) => (i+1) + ". " + s.q + "\nJawaban: " + (state.profile.answers[i] || "-")).join("\n");
+    const prompt = "Kamu adalah brand strategist berpengalaman. " + BRAND_CONTEXT + "\n\nBerdasarkan 12 jawaban assessment berikut, buatkan Master Blueprint untuk brand Onty.\n\n" + qa + "\n\nBalas HANYA dengan JSON valid, tanpa markdown, tanpa penjelasan tambahan, persis struktur ini:\n{\n  \"usp\": \"satu kalimat unique selling proposition\",\n  \"positioning\": \"satu kalimat positioning statement lengkap\",\n  \"pillars\": [\"content pillar 1\", \"content pillar 2\", \"content pillar 3\"],\n  \"audiencePersona\": {\"who\": \"...\", \"problem\": \"...\", \"style\": \"...\"},\n  \"monetization\": \"bentuk monetisasi/konversi utama\",\n  \"roadmap\": [\"langkah bulan 1-2\", \"langkah bulan 3-4\", \"langkah bulan 5-6\"]\n}";
+    try { state.blueprint = await generateFromGemini(state.webhookUrl, prompt); }
+    catch (err) { state.errors.blueprint = err.message; }
+    finally { state.loading.blueprint = false; render(); }
+    return;
+  }
+
+  if (action === "generate-ideas") {
+    state.loading.ideation = true; state.errors.ideation = null; render();
+    const pillars = state.blueprint?.pillars?.join(", ") || "tips praktis, cerita personal, studi kasus";
+    const prompt = "Kamu adalah content strategist. " + BRAND_CONTEXT + "\n\nBuat 6 ide konten media sosial untuk Onty" + (state.ideationTopic ? ' dengan fokus topik "' + state.ideationTopic + '"' : "") + ", relevan dengan content pillar berikut: " + pillars + "."
+      + (state.blueprint ? ("\nTarget audience: " + state.blueprint.audiencePersona?.who + ", masalah mereka: " + state.blueprint.audiencePersona?.problem + ".") : "")
+      + '\nTiap ide harus punya hook yang kuat di judulnya.\n\nBalas HANYA dengan JSON array valid, tanpa markdown, persis struktur ini:\n[{"title": "judul + hook konten", "pillar": "pillar terkait", "format": "Reels/TikTok atau Carousel atau YouTube Short atau Video panjang atau Story Q&A"}]';
+    try {
+      const parsed = await generateFromGemini(state.webhookUrl, prompt);
+      state.ideas = parsed.map((p, i) => ({ id: Date.now() + i, ...p }));
+    } catch (err) { state.errors.ideation = err.message; }
+    finally { state.loading.ideation = false; render(); }
+    return;
+  }
+
+  if (action === "use-idea") {
+    const idea = state.ideas.find(i => String(i.id) === el.dataset.id);
+    state.activeIdea = idea;
+    return goTo("script");
+  }
+
+  if (action === "generate-script") {
+    const idea = state.activeIdea || state.ideas[0];
+    if (!idea) return;
+    state.loading.script = true; state.errors.script = null; render();
+    const prompt = "Kamu adalah script writer video pendek. " + BRAND_CONTEXT + "\n\nUbah ide konten berikut jadi script untuk " + state.scriptPlatform + ", dengan tone " + state.scriptTone + ".\nIde: \"" + idea.title + "\" (pillar: " + idea.pillar + ")\n\nBalas HANYA dengan JSON valid, tanpa markdown, persis struktur ini:\n{\"hook\": \"kalimat pembuka 0-3 detik\", \"body\": \"isi konten, 3-5 kalimat, contoh konkret\", \"cta\": \"satu call to action singkat\"}";
+    try { state.script = await generateFromGemini(state.webhookUrl, prompt); }
+    catch (err) { state.errors.script = err.message; }
+    finally { state.loading.script = false; render(); }
+    return;
+  }
+
+  if (action === "generate-funnel") {
+    state.loading.funnel = true; state.errors.funnel = null; render();
+    const prompt = "Kamu adalah funnel/marketing strategist. " + BRAND_CONTEXT + "\n\nBuatkan funnel penjualan sederhana 5 tahap untuk produk/jasa Onty: \"" + (state.funnelOffer || "produk Onty") + "\" dengan harga Rp " + (state.funnelPrice || "belum ditentukan") + ".\n\nBalas HANYA dengan JSON array valid, tanpa markdown, persis struktur ini:\n[{\"step\": \"nama tahap\", \"desc\": \"penjelasan 1 kalimat\"}]  — total 5 objek, urutan: lead magnet, landing page, follow-up, penawaran, retensi.";
+    try { state.funnel = await generateFromGemini(state.webhookUrl, prompt); }
+    catch (err) { state.errors.funnel = err.message; }
+    finally { state.loading.funnel = false; render(); }
+    return;
+  }
+
+  if (action === "generate-calendar") {
+    state.loading.calendar = true; state.errors.calendar = null; render();
+    const ideaList = state.ideas.length ? state.ideas.map(i => "- " + i.title + " (" + i.format + ")").join("\n") : "(belum ada ide tersimpan, buat ide baru yang relevan untuk Onty)";
+    const prompt = "Kamu adalah content planner. " + BRAND_CONTEXT + "\n\nSusun kalender konten mingguan (Senin-Minggu) untuk Onty dari daftar ide berikut, sebar merata sepanjang minggu:\n" + ideaList + "\n\nBalas HANYA dengan JSON array valid berisi 7 objek (urut Senin sampai Minggu), persis struktur ini:\n[{\"day\": \"Senin\", \"idea\": {\"title\": \"...\", \"format\": \"...\"}, \"cta\": \"call to action singkat\", \"time\": \"jam posting, mis. 19:00\"}]";
+    try { state.plan = await generateFromGemini(state.webhookUrl, prompt); }
+    catch (err) { state.errors.calendar = err.message; }
+    finally { state.loading.calendar = false; render(); }
+    return;
+  }
+});
+
+render();
+</script>
+</body>
+</html>
