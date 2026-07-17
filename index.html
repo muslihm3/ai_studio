@@ -359,8 +359,8 @@ function render() {
 }
 
 function renderSettingsModal() {
-  return '<div class="modal-backdrop" data-action="close-settings-backdrop">'
-    + '<div class="modal" onclick="event.stopPropagation()">'
+  return '<div class="modal-backdrop" id="settingsBackdrop">'
+    + '<div class="modal">'
     + '<h3 style="font-size:18px;font-weight:600;margin-bottom:6px;">Sambungkan ke Gemini</h3>'
     + '<p style="font-size:12px;color:var(--inkMuted);margin-bottom:16px;">Tempel URL webhook n8n kamu (Production URL, bukan Test URL). API key Gemini disimpan aman di n8n.</p>'
     + '<input class="field" id="settingsUrlInput" placeholder="https://n8n.ontycake.com/webhook/tools-kreator-gemini" value="' + esc(state.settingsDraft) + '" style="margin-bottom:12px;">'
@@ -375,6 +375,8 @@ function renderSettingsModal() {
 function attachDynamicListeners() {
   const urlInput = document.getElementById("settingsUrlInput");
   if (urlInput) urlInput.oninput = (e) => { state.settingsDraft = e.target.value; };
+  const backdrop = document.getElementById("settingsBackdrop");
+  if (backdrop) backdrop.addEventListener("click", (e) => { if (e.target === backdrop) setState({ settingsOpen: false }); });
   const topicInput = document.querySelector('[data-action="input-topic"]');
   if (topicInput) topicInput.oninput = (e) => { state.ideationTopic = e.target.value; };
   const offerInput = document.querySelector('[data-action="input-offer"]');
@@ -399,10 +401,11 @@ document.getElementById("app").addEventListener("click", async (e) => {
   if (action === "open-nav") return setState({ navOpen: true });
   if (action === "close-nav") return setState({ navOpen: false });
   if (action === "open-settings") return setState({ settingsOpen: true, settingsDraft: state.webhookUrl, testResult: null });
-  if (action === "close-settings" || action === "close-settings-backdrop") return setState({ settingsOpen: false });
+  if (action === "close-settings") return setState({ settingsOpen: false });
   if (action === "save-settings") {
     state.webhookUrl = state.settingsDraft;
-    localStorage.setItem("onty_n8n_webhook_url", state.webhookUrl);
+    try { localStorage.setItem("onty_n8n_webhook_url", state.webhookUrl); }
+    catch (e) { /* private mode / storage blocked — keep in-memory only */ }
     return setState({ settingsOpen: false });
   }
   if (action === "test-connection") {
